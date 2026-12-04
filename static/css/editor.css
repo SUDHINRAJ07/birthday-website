@@ -1062,15 +1062,21 @@
   border-radius: 6px;
   box-shadow: 0 4px 14px rgba(0,0,0,0.12);
   margin: 10px auto;
-  width: 140px;
+  display: inline-block;
+  width: fit-content;
+  min-width: 120px;
+  max-width: 190px;
   transform: rotate(-1.5deg);
   border: 1px solid #f1f5f9;
 }
 
 .preview-polaroid-frame img {
-  width: 100%;
-  height: 110px;
-  object-fit: cover;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 170px;
+  max-height: 180px;
+  margin: 0 auto;
   border-radius: 4px;
 }
 

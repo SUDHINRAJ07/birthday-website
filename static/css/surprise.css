@@ -560,13 +560,16 @@
 
 .stage-photo-showcase {
   position: relative;
-  width: 250px;
-  max-width: 80vw;
-  height: 320px;
-  border-radius: 28px;
+  display: inline-block;
+  width: fit-content;
+  height: fit-content;
+  max-width: 84vw;
+  border-radius: 26px;
   overflow: hidden;
   box-shadow: 0 16px 40px rgba(255, 77, 121, 0.28), 0 4px 14px rgba(0, 0, 0, 0.08);
-  border: 4px solid #ffffff;
+  border: 5px solid #ffffff;
+  background: #ffffff;
+  line-height: 0;
   z-index: 5;
   animation: float 4s ease-in-out infinite;
   transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
@@ -577,10 +580,12 @@
 }
 
 .stage-photo-full {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
   display: block;
+  width: auto;
+  height: auto;
+  max-width: min(74vw, 270px);
+  max-height: 350px;
+  border-radius: 20px;
 }
 
 .stage-photo-badge {
@@ -776,6 +781,64 @@
   animation-delay: 0.6s;
 }
 
+/* Adaptive Polaroid Photo Cards (Hug exact uploaded photo aspect ratio without cropping) */
+.polaroid-gallery-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  margin: 12px 0 22px 0;
+  width: 100%;
+}
+
+.polaroid-large-card {
+  background: #ffffff;
+  padding: 10px 10px 14px 10px;
+  border-radius: 16px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.1), 0 0 0 1.5px #fecdd3;
+  display: inline-block;
+  width: fit-content;
+  min-width: 190px;
+  max-width: 100%;
+  box-sizing: border-box;
+  transform: rotate(var(--card-tilt, -1.5deg));
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.polaroid-large-card:hover {
+  transform: rotate(0deg) scale(1.02);
+  box-shadow: 0 18px 36px rgba(225, 29, 72, 0.16), 0 0 0 1.5px #fda4af;
+}
+
+.polaroid-photo-slot {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fdf2f8;
+  line-height: 0;
+}
+
+.polaroid-photo-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(74vw, 290px);
+  max-height: 410px;
+  border-radius: 10px;
+}
+
+.polaroid-caption {
+  font-family: var(--font-handwriting);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #be123c;
+  text-align: center;
+  margin-top: 9px;
+  line-height: 1.2;
+}
+
 /* Common Primary Flow Buttons */
 .flow-btn-primary {
   display: inline-flex;
@@ -894,13 +957,13 @@
   }
 
   /* Polaroid Photo Card */
-  .polaroid-card {
-    max-width: 270px;
-    padding: 10px 10px 18px 10px;
+  .polaroid-large-card {
+    padding: 9px 9px 13px 9px;
   }
 
-  .polaroid-photo-frame {
-    height: 190px;
+  .polaroid-photo-img {
+    max-width: 72vw;
+    max-height: 390px;
   }
 
   /* Stage 4: Showcase Photo & Wish Bubbles */
@@ -909,8 +972,14 @@
   }
 
   .stage-photo-showcase {
-    width: 215px;
-    height: 275px;
+    width: fit-content;
+    height: fit-content;
+    max-width: 80vw;
+  }
+
+  .stage-photo-full {
+    max-width: 72vw;
+    max-height: 310px;
   }
 
   .floating-wish-bubble {

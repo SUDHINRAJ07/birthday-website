@@ -493,15 +493,15 @@
           Once again, {{ surprise.headline }}!
         </p>
 
-        <!-- Uploaded Polaroid Photos (Enlarged & Aesthetic) -->
+        <!-- Uploaded Polaroid Photos (Adaptive Border Frame matching uploaded photo aspect ratio) -->
         {% if surprise.images %}
-          <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 10px 0 20px 0; width: 100%;">
+          <div class="polaroid-gallery-stack">
             {% for img in surprise.images %}
-              <div class="polaroid-large-card" style="background: #ffffff; padding: 10px 10px 14px 10px; border-radius: 14px; box-shadow: 0 14px 30px rgba(0,0,0,0.1), 0 0 0 1px #fecdd3; width: 100%; max-width: 270px; transform: rotate({{ (loop.index % 2 * 3) - 1.5 }}deg); transition: transform 0.3s ease;">
-                <div style="width: 100%; height: 210px; overflow: hidden; border-radius: 8px; background: #fdf2f8;">
-                  <img src="{{ img.image_url }}" alt="Special Memory Photo" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+              <div class="polaroid-large-card" style="--card-tilt: {{ (loop.index % 2 * 3) - 1.5 }}deg;">
+                <div class="polaroid-photo-slot">
+                  <img src="{{ img.image_url }}" alt="Special Memory Photo" class="polaroid-photo-img">
                 </div>
-                <div style="font-family: var(--font-handwriting); font-size: 1.15rem; font-weight: 700; color: #be123c; text-align: center; margin-top: 8px;">
+                <div class="polaroid-caption">
                   Precious Memories ♡
                 </div>
               </div>
