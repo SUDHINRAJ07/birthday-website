@@ -13,6 +13,8 @@ class SurpriseAudioSynth {
     this.timerId = null;
     this.gainNode = null;
     this.isMuted = false;
+    this.customSourceUrl = null;
+    this.customAudio = null;
   }
 
   init() {
@@ -213,21 +215,54 @@ class SurpriseAudioSynth {
     }
   }
 
+  setCustomSource(url) {
+    this.customSourceUrl = url || null;
+  }
+
+  resolveAudioUrl(trackName) {
+    if (!trackName || typeof trackName !== 'string') return null;
+
+    if (trackName === 'uploaded_song') {
+      const serverUrl =
+        this.customSourceUrl ||
+        (window.SURPRISE_DATA && window.SURPRISE_DATA.customAudioUrl) ||
+        (document.body && document.body.dataset && document.body.dataset.customAudioUrl) ||
+        '';
+      return serverUrl || '/static/audio/custom_song.mp3';
+    }
+
+    if (trackName === 'custom_song' || trackName === 'custom') {
+      return '/static/audio/custom_song.mp3';
+    }
+
+    if (
+      trackName.includes('/') ||
+      trackName.startsWith('blob:') ||
+      trackName.startsWith('data:audio') ||
+      /\.(mp3|mpeg|wav|ogg|m4a|aac|webm)$/i.test(trackName)
+    ) {
+      return trackName;
+    }
+
+    return null;
+  }
+
   playTrack(trackName) {
     this.init();
     this.stop();
     this.isPlaying = true;
     this.currentTrack = trackName;
 
-    // Custom uploaded song support (HTML5 Audio MP3)
-    if (trackName === 'custom_song' || trackName === 'custom' || (typeof trackName === 'string' && trackName.includes('.mp3'))) {
-      const src = (typeof trackName === 'string' && trackName.includes('/')) ? trackName : '/static/audio/custom_song.mp3';
+    // Custom / creator-uploaded audio song support (HTML5 Audio)
+    const src = this.resolveAudioUrl(trackName);
+    if (src) {
       if (!this.customAudio) {
         this.customAudio = new Audio(src);
         this.customAudio.loop = true;
-      } else {
+      } else if (this.customAudio.src !== src) {
         this.customAudio.src = src;
       }
+      this.customAudio.loop = true;
       this.customAudio.currentTime = 0;
       this.customAudio.volume = 0.7;
       const playPromise = this.customAudio.play();
@@ -267,7 +302,7 @@ class SurpriseAudioSynth {
   }
 
   toggle(trackName = 'lofi') {
-    if (this.isPlaying) {
+    if (this.isPlaying && this.currentTrack === trackName) {
       this.stop();
       return false;
     } else {

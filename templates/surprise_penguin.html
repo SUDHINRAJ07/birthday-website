@@ -13,7 +13,9 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/penguin.css') }}">
 </head>
-<body class="penguin-page" data-music-track="{{ surprise.music_track if surprise and surprise.music_track else 'custom_song' }}">
+<body class="penguin-page"
+      data-music-track="{{ surprise.music_track if surprise and surprise.music_track else 'custom_song' }}"
+      data-custom-audio-url="{% if surprise and surprise.custom_audio %}{{ url_for('public.serve_surprise_audio', slug=surprise.slug) }}{% endif %}">
 
   <canvas id="confetti-canvas"></canvas>
 

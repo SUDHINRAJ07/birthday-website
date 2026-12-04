@@ -80,6 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
   bindAction(btnYes, () => {
     safePlay('playUnlock');
     safePlay('playTrack', configuredTrack);
+    if (soundPillIcon) soundPillIcon.textContent = '🔊';
     showScreen('choose');
   });
 

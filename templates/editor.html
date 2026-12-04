@@ -461,16 +461,51 @@
             <p class="form-hint" style="margin-bottom: 14px;">Plays automatically when the recipient opens the envelope:</p>
 
             <div class="music-list">
-              <!-- Custom User Uploaded Birthday Song -->
+              <!-- Default Built-In Custom BGM Song -->
               <div class="music-card {% if (surprise and surprise.music_track == 'custom_song') or not surprise %}active{% endif %}" data-track="custom_song">
                 <div class="music-info">
                   <div class="music-icon">🎵</div>
                   <div class="music-details">
                     <h4>Special Birthday Song (Custom BGM) ⭐</h4>
-                    <p>Your uploaded romantic birthday song (Plays in background)</p>
+                    <p>Built-in romantic birthday song (Plays in background)</p>
                   </div>
                 </div>
                 <button type="button" class="music-preview-btn" title="Preview track">▶</button>
+              </div>
+
+              <!-- User-Uploaded Own Custom Song -->
+              <div class="music-card music-upload-card {% if surprise and surprise.music_track == 'uploaded_song' %}active{% endif %}"
+                   id="custom-audio-music-card"
+                   data-track="uploaded_song"
+                   data-existing-audio-url="{% if surprise and surprise.custom_audio %}{{ url_for('public.serve_surprise_audio', slug=surprise.slug) }}{% endif %}"
+                   data-existing-audio-name="{% if surprise and surprise.custom_audio %}{{ surprise.custom_audio.filename }}{% endif %}">
+                <div class="music-info" style="flex: 1; min-width: 0;">
+                  <div class="music-icon">🎧</div>
+                  <div class="music-details" style="flex: 1; min-width: 0;">
+                    <h4>
+                      Add Your Own Song 🎶
+                      <span class="music-upload-badge">Upload Audio</span>
+                    </h4>
+                    <p id="custom-audio-status-text" style="word-break: break-word;">
+                      {% if surprise and surprise.custom_audio %}
+                        🎵 {{ surprise.custom_audio.filename }} (Uploaded &amp; Ready)
+                      {% else %}
+                        Upload any song from your phone or PC (MP3, M4A, WAV, OGG • Max 12MB)
+                      {% endif %}
+                    </p>
+                    <div class="music-upload-actions">
+                      <label for="custom_audio_upload" class="btn btn-xs btn-outline audio-choose-btn" id="choose-custom-audio-label">
+                        {% if surprise and surprise.custom_audio %}🔄 Change Song{% else %}📁 Choose Song{% endif %}
+                      </label>
+                      <button type="button" class="audio-clear-btn" id="remove-custom-audio-btn" title="Remove uploaded song" style="display: {% if surprise and surprise.custom_audio %}inline-flex{% else %}none{% endif %};">
+                        ✕ Remove
+                      </button>
+                    </div>
+                    <input type="file" id="custom_audio_upload" name="custom_audio" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.mpeg" style="display: none;">
+                    <input type="hidden" id="remove_custom_audio" name="remove_custom_audio" value="0">
+                  </div>
+                </div>
+                <button type="button" class="music-preview-btn" id="custom-audio-preview-btn" title="Preview your song">▶</button>
               </div>
 
               <div class="music-card {% if surprise and surprise.music_track == 'birthday' %}active{% endif %}" data-track="birthday">
@@ -489,7 +524,7 @@
                   <div class="music-icon">💖</div>
                   <div class="music-details">
                     <h4>Romantic Acoustic</h4>
-                    <p>Gentle and heartfelt guitar & harp chord progression</p>
+                    <p>Gentle and heartfelt guitar &amp; harp chord progression</p>
                   </div>
                 </div>
                 <button type="button" class="music-preview-btn" title="Preview track">▶</button>
@@ -506,7 +541,7 @@
                 <button type="button" class="music-preview-btn" title="Preview track">▶</button>
               </div>
 
-              <div class="music-card {% if (surprise and surprise.music_track == 'lofi') or (not surprise and category != 'birthday') %}active{% endif %}" data-track="lofi">
+              <div class="music-card {% if surprise and surprise.music_track == 'lofi' %}active{% endif %}" data-track="lofi">
                 <div class="music-info">
                   <div class="music-icon">🌙</div>
                   <div class="music-details">

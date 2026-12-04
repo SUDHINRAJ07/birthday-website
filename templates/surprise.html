@@ -525,7 +525,8 @@
       headline: "{{ surprise.headline }}",
       message: {{ surprise.message | tojson }},
       balloonWords: {{ surprise.balloon_words | tojson }},
-      musicTrack: "{{ surprise.music_track or 'birthday' if surprise.category == 'birthday' else 'lofi' }}"
+      musicTrack: "{{ surprise.music_track or ('birthday' if surprise.category == 'birthday' else 'lofi') }}",
+      customAudioUrl: "{% if surprise.custom_audio %}{{ url_for('public.serve_surprise_audio', slug=surprise.slug) }}{% endif %}"
     };
   </script>
 

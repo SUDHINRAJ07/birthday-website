@@ -21,7 +21,9 @@ class Config:
     SQLALCHEMY_DATABASE_URI = db_url or f"sqlite:///{os.path.join(BASE_DIR, 'surpriselink.db')}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Image Uploads
+    # Image & Audio Uploads
     UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads')
-    MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB max limit
+    MAX_CONTENT_LENGTH = 25 * 1024 * 1024  # 25 MB max total upload limit
+    MAX_AUDIO_BYTES = 12 * 1024 * 1024     # 12 MB max custom song limit
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp', 'gif'}
+    ALLOWED_AUDIO_EXTENSIONS = {'mp3', 'mpeg', 'wav', 'ogg', 'm4a', 'aac', 'webm', 'mp4'}

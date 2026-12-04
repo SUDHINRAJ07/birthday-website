@@ -1,5 +1,6 @@
 import json
 from datetime import datetime, timezone
+from sqlalchemy.orm import deferred
 from models.database import db
 
 def utc_now():
@@ -44,6 +45,7 @@ class Surprise(db.Model):
 
     # Relationships
     images = db.relationship('SurpriseImage', backref='surprise', lazy=True, cascade="all, delete-orphan")
+    custom_audio = db.relationship('SurpriseAudio', backref='surprise', uselist=False, lazy=True, cascade="all, delete-orphan")
 
     @property
     def stickers(self):
@@ -80,3 +82,17 @@ class SurpriseImage(db.Model):
 
     def __repr__(self):
         return f'<SurpriseImage {self.id}>'
+
+
+class SurpriseAudio(db.Model):
+    __tablename__ = 'surprise_audios'
+
+    id = db.Column(db.Integer, primary_key=True)
+    surprise_id = db.Column(db.Integer, db.ForeignKey('surprises.id'), nullable=False, unique=True)
+    filename = db.Column(db.String(255), nullable=False)
+    mime_type = db.Column(db.String(100), nullable=False, default='audio/mpeg')
+    audio_data_url = deferred(db.Column(db.Text, nullable=False))
+    created_at = db.Column(db.DateTime, default=utc_now)
+
+    def __repr__(self):
+        return f'<SurpriseAudio {self.id}: {self.filename}>'

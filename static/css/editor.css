@@ -371,6 +371,70 @@
   border-color: var(--secondary);
 }
 
+/* User Custom Audio Upload Card */
+.music-upload-card {
+  border: 1.5px dashed #c084fc;
+  background: linear-gradient(135deg, #fdf4ff 0%, #fff1f2 100%);
+  gap: 12px;
+}
+
+.music-upload-card:hover {
+  border-color: var(--secondary);
+  background: linear-gradient(135deg, #fae8ff 0%, #ffe4e6 100%);
+}
+
+.music-upload-card.active {
+  border-style: solid;
+  border-color: var(--secondary);
+  background: linear-gradient(135deg, #f3e8ff 0%, #fce7f3 100%);
+}
+
+.music-upload-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: #ede9fe;
+  color: #7c3aed;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.music-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.audio-choose-btn {
+  cursor: pointer;
+  background: #ffffff;
+  font-weight: 700;
+}
+
+.audio-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #e11d48;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.audio-clear-btn:hover {
+  background: #ffe4e6;
+  border-color: #f43f5e;
+}
+
 /* Live Preview Sticky Container */
 .preview-sticky {
   position: sticky;

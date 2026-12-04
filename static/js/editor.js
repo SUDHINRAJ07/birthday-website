@@ -384,28 +384,171 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Music Selection & Preview
+  // Music Selection, Custom Audio Upload & Preview
   const musicCards = document.querySelectorAll('.music-card');
+  const uploadMusicCard = document.getElementById('custom-audio-music-card');
+  const customAudioInput = document.getElementById('custom_audio_upload');
+  const removeAudioInput = document.getElementById('remove_custom_audio');
+  const removeAudioBtn = document.getElementById('remove-custom-audio-btn');
+  const customAudioStatus = document.getElementById('custom-audio-status-text');
+  const chooseAudioLabel = document.getElementById('choose-custom-audio-label');
+  const surpriseForm = document.getElementById('surprise-form');
+
+  let localAudioObjectUrl = null;
+  let existingAudioUrl = uploadMusicCard ? (uploadMusicCard.dataset.existingAudioUrl || '').trim() : '';
+
+  function getActiveCustomAudioUrl() {
+    return localAudioObjectUrl || existingAudioUrl || '';
+  }
+
+  function resetAllPreviewIcons() {
+    document.querySelectorAll('.music-preview-btn').forEach(btn => {
+      btn.textContent = '▶';
+    });
+  }
+
+  function activateMusicCard(targetCard) {
+    musicCards.forEach(c => c.classList.remove('active'));
+    if (targetCard) {
+      targetCard.classList.add('active');
+      if (musicSelect) musicSelect.value = targetCard.dataset.track;
+    }
+  }
+
+  // Initialize existing server audio source if editing an existing surprise
+  if (existingAudioUrl && window.surpriseAudio && typeof window.surpriseAudio.setCustomSource === 'function') {
+    window.surpriseAudio.setCustomSource(existingAudioUrl);
+  }
+
+  if (customAudioInput) {
+    customAudioInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const validExt = /\.(mp3|mpeg|wav|ogg|m4a|aac|webm|mp4)$/i.test(file.name);
+      if (!file.type.startsWith('audio/') && !validExt) {
+        if (window.showToast) showToast('Please pick a valid audio file (MP3, M4A, WAV, OGG, AAC).', 'error');
+        customAudioInput.value = '';
+        return;
+      }
+
+      const maxBytes = 12 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        if (window.showToast) showToast('Song file is too large! Please choose a file under 12 MB.', 'error');
+        customAudioInput.value = '';
+        return;
+      }
+
+      if (localAudioObjectUrl) {
+        URL.revokeObjectURL(localAudioObjectUrl);
+      }
+      localAudioObjectUrl = URL.createObjectURL(file);
+
+      if (removeAudioInput) removeAudioInput.value = '0';
+      if (window.surpriseAudio && typeof window.surpriseAudio.setCustomSource === 'function') {
+        if (window.surpriseAudio.isPlaying) {
+          window.surpriseAudio.stop();
+          resetAllPreviewIcons();
+        }
+        window.surpriseAudio.setCustomSource(localAudioObjectUrl);
+      }
+
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+      if (customAudioStatus) {
+        customAudioStatus.textContent = `🎵 ${file.name} (${sizeMB} MB) — Ready to play!`;
+      }
+      if (chooseAudioLabel) {
+        chooseAudioLabel.textContent = '🔄 Change Song';
+      }
+      if (removeAudioBtn) {
+        removeAudioBtn.style.display = 'inline-flex';
+      }
+
+      activateMusicCard(uploadMusicCard);
+      if (window.showToast) showToast(`Added your song: ${file.name} 🎵 Tap ▶ to preview!`);
+    });
+  }
+
+  if (removeAudioBtn) {
+    removeAudioBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (localAudioObjectUrl) {
+        URL.revokeObjectURL(localAudioObjectUrl);
+        localAudioObjectUrl = null;
+      }
+      existingAudioUrl = '';
+      if (uploadMusicCard) {
+        uploadMusicCard.dataset.existingAudioUrl = '';
+      }
+      if (customAudioInput) customAudioInput.value = '';
+      if (removeAudioInput) removeAudioInput.value = '1';
+
+      if (window.surpriseAudio) {
+        if (window.surpriseAudio.currentTrack === 'uploaded_song') {
+          window.surpriseAudio.stop();
+          resetAllPreviewIcons();
+        }
+        if (typeof window.surpriseAudio.setCustomSource === 'function') {
+          window.surpriseAudio.setCustomSource('');
+        }
+      }
+
+      if (customAudioStatus) {
+        customAudioStatus.textContent = 'Upload any song from your phone or PC (MP3, M4A, WAV, OGG • Max 12MB)';
+      }
+      if (chooseAudioLabel) {
+        chooseAudioLabel.textContent = '📁 Choose Song';
+      }
+      removeAudioBtn.style.display = 'none';
+
+      const defaultCard = document.querySelector('.music-card[data-track="custom_song"]');
+      if (musicSelect && musicSelect.value === 'uploaded_song' && defaultCard) {
+        activateMusicCard(defaultCard);
+      }
+      if (window.showToast) showToast('Uploaded song removed');
+    });
+  }
+
   musicCards.forEach(card => {
     const playBtn = card.querySelector('.music-preview-btn');
     const track = card.dataset.track;
 
     card.addEventListener('click', (e) => {
-      if (e.target.closest('.music-preview-btn')) return;
-      musicCards.forEach(c => c.classList.remove('active'));
-      card.classList.add('active');
-      if (musicSelect) musicSelect.value = track;
-      if (window.showToast) showToast(`Selected music: ${card.querySelector('h4').textContent} 🎵`);
+      if (e.target.closest('.music-preview-btn') || e.target.closest('.music-upload-actions')) return;
+
+      activateMusicCard(card);
+
+      if (track === 'uploaded_song' && !getActiveCustomAudioUrl()) {
+        if (customAudioInput) customAudioInput.click();
+        return;
+      }
+
+      if (window.showToast) showToast(`Selected music: ${card.querySelector('h4').textContent.replace(/\s+/g, ' ').trim()} 🎵`);
     });
 
     if (playBtn) {
       playBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (track === 'uploaded_song') {
+          const customSrc = getActiveCustomAudioUrl();
+          if (!customSrc) {
+            if (window.showToast) showToast('Please choose a song file first! 📁', 'error');
+            if (customAudioInput) customAudioInput.click();
+            return;
+          }
+          if (window.surpriseAudio && typeof window.surpriseAudio.setCustomSource === 'function') {
+            window.surpriseAudio.setCustomSource(customSrc);
+          }
+        }
+
         if (window.surpriseAudio) {
           const isPlaying = window.surpriseAudio.toggle(track);
-          playBtn.innerHTML = isPlaying ? '⏸' : '▶';
+          resetAllPreviewIcons();
+          playBtn.textContent = isPlaying ? '⏸' : '▶';
           if (isPlaying) {
-            if (window.showToast) showToast(`Playing preview: ${track} 🎶`);
+            if (window.showToast) showToast(`Playing preview: ${card.querySelector('h4').textContent.replace(/\s+/g, ' ').trim()} 🎶`);
           } else {
             if (window.showToast) showToast('Music paused');
           }
@@ -413,6 +556,20 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   });
+
+  // Prevent publishing with empty uploaded_song selection
+  if (surpriseForm) {
+    surpriseForm.addEventListener('submit', (e) => {
+      const actionInput = document.getElementById('action_type');
+      const isPublish = !actionInput || actionInput.value === 'publish';
+      if (isPublish && musicSelect && musicSelect.value === 'uploaded_song' && !getActiveCustomAudioUrl()) {
+        e.preventDefault();
+        const musicTabBtn = document.querySelector('.tab-btn[data-tab="tab-music"]');
+        if (musicTabBtn) musicTabBtn.click();
+        if (window.showToast) showToast('Please upload a song file for "Add Your Own Song" or choose another melody! 🎵', 'error');
+      }
+    });
+  }
 
   // ===================================================
   // Slot-Based Photo Upload & Live Sync

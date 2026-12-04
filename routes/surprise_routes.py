@@ -4,13 +4,28 @@ import base64
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
 from werkzeug.utils import secure_filename
 from models.database import db
-from models.surprise import Surprise, SurpriseImage
+from models.surprise import Surprise, SurpriseImage, SurpriseAudio
 from models.settings import SurpriseSettings
 
 surprise_bp = Blueprint('surprise', __name__)
 
+AUDIO_MIME_MAP = {
+    'mp3': 'audio/mpeg',
+    'mpeg': 'audio/mpeg',
+    'wav': 'audio/wav',
+    'ogg': 'audio/ogg',
+    'm4a': 'audio/mp4',
+    'mp4': 'audio/mp4',
+    'aac': 'audio/aac',
+    'webm': 'audio/webm',
+}
+
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in current_app.config['ALLOWED_EXTENSIONS']
+
+def allowed_audio_file(filename):
+    allowed = current_app.config.get('ALLOWED_AUDIO_EXTENSIONS', set(AUDIO_MIME_MAP.keys()))
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in allowed
 
 def generate_unique_slug():
     while True:
@@ -78,6 +93,49 @@ def process_surprise_photos(surprise_id, req):
         img = SurpriseImage(surprise_id=surprise_id, image_url=img_url)
         db.session.add(img)
 
+def process_surprise_audio(surprise, req):
+    """Stores or updates creator-uploaded custom audio file in SurpriseAudio as a permanent Data URI."""
+    if req.form.get('remove_custom_audio') == '1' and surprise.custom_audio:
+        db.session.delete(surprise.custom_audio)
+        surprise.custom_audio = None
+        db.session.flush()
+
+    audio_file = req.files.get('custom_audio')
+    if not audio_file or not audio_file.filename:
+        return 'none'
+
+    if not allowed_audio_file(audio_file.filename):
+        return 'invalid_type'
+
+    file_bytes = audio_file.read()
+    if not file_bytes:
+        return 'empty'
+
+    max_audio_bytes = current_app.config.get('MAX_AUDIO_BYTES', 12 * 1024 * 1024)
+    if len(file_bytes) > max_audio_bytes:
+        return 'too_large'
+
+    fname = secure_filename(audio_file.filename) or 'custom_song.mp3'
+    ext = fname.rsplit('.', 1)[1].lower() if '.' in fname else 'mp3'
+    mime = AUDIO_MIME_MAP.get(ext, 'audio/mpeg')
+    b64_data = base64.b64encode(file_bytes).decode('utf-8')
+    data_url = f"data:{mime};base64,{b64_data}"
+
+    if surprise.custom_audio:
+        surprise.custom_audio.filename = fname
+        surprise.custom_audio.mime_type = mime
+        surprise.custom_audio.audio_data_url = data_url
+    else:
+        audio_record = SurpriseAudio(
+            surprise_id=surprise.id,
+            filename=fname,
+            mime_type=mime,
+            audio_data_url=data_url
+        )
+        db.session.add(audio_record)
+
+    return 'saved'
+
 @surprise_bp.route('/create', methods=['GET', 'POST'])
 def create_surprise():
     category = request.args.get('category', 'birthday')
@@ -138,6 +196,20 @@ def create_surprise():
         # Handle uploaded photos (slots and multi)
         process_surprise_photos(surprise.id, request)
 
+        # Handle creator-uploaded custom audio
+        audio_status = process_surprise_audio(surprise, request)
+        if audio_status == 'invalid_type':
+            db.session.rollback()
+            flash('Unsupported audio format! Please upload MP3, M4A, WAV, OGG, or AAC.', 'error')
+            return render_template('editor.html', category=category, template=template, surprise=None)
+        if audio_status == 'too_large':
+            db.session.rollback()
+            flash('Song file is too large! Please upload an audio file under 12 MB.', 'error')
+            return render_template('editor.html', category=category, template=template, surprise=None)
+        if surprise.music_track == 'uploaded_song' and audio_status != 'saved':
+            surprise.music_track = 'custom_song'
+            flash('No custom song file was attached, so the default Birthday BGM was selected.', 'info')
+
         # Create default settings
         settings = SurpriseSettings(surprise_id=surprise.id)
         db.session.add(settings)
@@ -181,6 +253,20 @@ def edit_surprise(id):
 
         # Handle photos (slots and multi)
         process_surprise_photos(surprise.id, request)
+
+        # Handle creator-uploaded custom audio
+        audio_status = process_surprise_audio(surprise, request)
+        if audio_status == 'invalid_type':
+            db.session.rollback()
+            flash('Unsupported audio format! Please upload MP3, M4A, WAV, OGG, or AAC.', 'error')
+            return redirect(url_for('surprise.edit_surprise', id=surprise.id))
+        if audio_status == 'too_large':
+            db.session.rollback()
+            flash('Song file is too large! Please upload an audio file under 12 MB.', 'error')
+            return redirect(url_for('surprise.edit_surprise', id=surprise.id))
+        if surprise.music_track == 'uploaded_song' and not surprise.custom_audio and audio_status != 'saved':
+            surprise.music_track = 'custom_song'
+            flash('No custom song file was attached, so the default Birthday BGM was selected.', 'info')
 
         db.session.commit()
 

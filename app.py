@@ -1,10 +1,10 @@
 import os
 import json
-from flask import Flask, render_template
+from flask import Flask, render_template, flash, redirect, url_for, request
 from config import Config
 from models.database import db
 from models.category import Category, Template
-from models.surprise import Surprise, SurpriseImage
+from models.surprise import Surprise, SurpriseImage, SurpriseAudio
 from routes import main_bp, auth_bp, surprise_bp, public_bp
 
 def create_app(config_class=Config):
@@ -31,6 +31,11 @@ def create_app(config_class=Config):
     @app.errorhandler(500)
     def internal_server_error(e):
         return render_template('404.html'), 500
+
+    @app.errorhandler(413)
+    def request_entity_too_large(e):
+        flash('Uploaded files are too large! Keep song under 12 MB and total upload under 25 MB.', 'error')
+        return redirect(request.referrer or url_for('surprise.create_surprise'))
 
     # Auto seed initial categories and database tables
     with app.app_context():

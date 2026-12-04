@@ -1,9 +1,10 @@
+import io
 import unittest
 import json
 from app import create_app
 from models.database import db
 from models.user import User
-from models.surprise import Surprise
+from models.surprise import Surprise, SurpriseAudio
 from config import Config
 
 class TestConfig(Config):
@@ -118,6 +119,88 @@ class SurpriseLinkTestCase(unittest.TestCase):
         self.assertIn(b'MAKE A WISH', public_resp.data)
         self.assertIn(b'Beautiful', public_resp.data)
         self.assertIn(b'Cutie', public_resp.data)
+
+    def test_create_edit_and_stream_custom_uploaded_song(self):
+        # Editor displays the custom song upload option
+        editor_resp = self.client.get('/create?category=birthday')
+        self.assertEqual(editor_resp.status_code, 200)
+        self.assertIn(b'custom_audio_upload', editor_resp.data)
+        self.assertIn(b'Add Your Own Song', editor_resp.data)
+
+        fake_mp3 = b'ID3\x03\x00\x00\x00\x00\x00\x0fCUSTOM_AUDIO_PAYLOAD_1234567890'
+        resp = self.client.post('/create', data={
+            'recipient_name': 'Divya',
+            'sender_name': 'Arun',
+            'headline': 'Happy Birthday Divya!',
+            'message': 'Enjoy your custom song surprise!',
+            'template_slug': 'classic-birthday',
+            'music_track': 'uploaded_song',
+            'action_type': 'publish',
+            'custom_audio': (io.BytesIO(fake_mp3), 'my_birthday_bgm.mp3')
+        }, content_type='multipart/form-data', follow_redirects=True)
+        self.assertEqual(resp.status_code, 200)
+
+        surprise = Surprise.query.filter_by(recipient_name='Divya').first()
+        self.assertIsNotNone(surprise)
+        self.assertEqual(surprise.music_track, 'uploaded_song')
+        self.assertIsNotNone(surprise.custom_audio)
+        self.assertEqual(surprise.custom_audio.filename, 'my_birthday_bgm.mp3')
+
+        # Classic public view includes custom audio URL
+        public_resp = self.client.get(f'/s/{surprise.slug}')
+        self.assertEqual(public_resp.status_code, 200)
+        expected_audio_path = f'/s/{surprise.slug}/audio'.encode('utf-8')
+        self.assertIn(expected_audio_path, public_resp.data)
+
+        # Streaming audio endpoint returns full bytes and supports Range requests
+        audio_resp = self.client.get(f'/s/{surprise.slug}/audio')
+        self.assertEqual(audio_resp.status_code, 200)
+        self.assertEqual(audio_resp.data, fake_mp3)
+        self.assertEqual(audio_resp.headers.get('Accept-Ranges'), 'bytes')
+
+        range_resp = self.client.get(
+            f'/s/{surprise.slug}/audio',
+            headers={'Range': 'bytes=0-9'}
+        )
+        self.assertEqual(range_resp.status_code, 206)
+        self.assertEqual(range_resp.data, fake_mp3[:10])
+        self.assertEqual(range_resp.headers.get('Content-Range'), f'bytes 0-9/{len(fake_mp3)}')
+
+        # Penguin view also includes custom audio URL when switched
+        surprise.template_slug = 'penguin-scrapbook'
+        db.session.commit()
+        penguin_resp = self.client.get(f'/s/{surprise.slug}')
+        self.assertEqual(penguin_resp.status_code, 200)
+        self.assertIn(expected_audio_path, penguin_resp.data)
+
+        # Removing custom audio in edit falls back cleanly
+        edit_resp = self.client.post(f'/edit/{surprise.id}', data={
+            'recipient_name': 'Divya',
+            'sender_name': 'Arun',
+            'headline': 'Happy Birthday Divya!',
+            'message': 'Updated message!',
+            'music_track': 'uploaded_song',
+            'remove_custom_audio': '1',
+            'action_type': 'publish'
+        }, follow_redirects=True)
+        self.assertEqual(edit_resp.status_code, 200)
+        db.session.expire_all()
+        updated = db.session.get(Surprise, surprise.id)
+        self.assertIsNone(updated.custom_audio)
+        self.assertEqual(updated.music_track, 'custom_song')
+        self.assertEqual(SurpriseAudio.query.filter_by(surprise_id=surprise.id).count(), 0)
+
+    def test_invalid_custom_audio_rejected(self):
+        resp = self.client.post('/create', data={
+            'recipient_name': 'Kavi',
+            'headline': 'Happy Birthday Kavi!',
+            'message': 'Testing invalid file rejection',
+            'music_track': 'uploaded_song',
+            'action_type': 'publish',
+            'custom_audio': (io.BytesIO(b'not an audio file'), 'notes.txt')
+        }, content_type='multipart/form-data', follow_redirects=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertIsNone(Surprise.query.filter_by(recipient_name='Kavi').first())
 
 if __name__ == '__main__':
     unittest.main()
